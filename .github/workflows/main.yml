@@ -1,0 +1,53 @@
+name: Deploy
+
+on:
+  push:
+    tags:
+      - 'V*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-all-inkl
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Deploy on all-inkl
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh server worktree
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          TAG: ${{ github.ref_name }}
+        with:
+          host: w022a71c.kasserver.com
+          username: ssh-w022a73a
+          key: ${{ secrets.SSH_KEY }}
+          envs: TAG
+          script: |
+            set -e
+            BASE=/www/htdocs/w0212565
+            # Den neuen Tag holen
+            git -C "$BASE/.repo" fetch origin tag "$TAG"
+            # Worktree auf diesen Stand setzen und fremde Dateien entfernen
+            git -C "$BASE/website" reset --hard "$TAG"
+            git -C "$BASE/website" clean -fdx -e .htaccess
+            # .htaccess (neu) schreiben
+            cat > "$BASE/website/.htaccess" <<'EOF'
+            # Schutz: .git, .gitignore, .github/ usw. nicht ausliefern
+            RedirectMatch 404 /\.git
+            # Keine Verzeichnislistings
+            Options -Indexes
+            # Zugangsschutz
+            AuthUserFile /www/htdocs/w0212565/.htpasswd
+            AuthName "bitte Zugangsdaten eingeben"
+            AuthType Basic
+            Require valid-user
+            EOF
+            # .htpasswd außerhalb des Webroots (neu) schreiben
+            cat > "$BASE/.htpasswd" <<'EOF'
+            ${{ secrets.HTPASSWD }}
+            EOF
+            chmod 0644 "$BASE/website/.htaccess" "$BASE/.htpasswd"
