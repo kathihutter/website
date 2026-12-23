@@ -28,7 +28,7 @@ jobs:
           envs: TAG
           script: |
             set -e
-            BASE=/www/htdocs/w0212565
+            BASE=/www/htdocs/w022a73a
             # Den neuen Tag holen
             git -C "$BASE/.repo" fetch origin tag "$TAG"
             # Worktree auf diesen Stand setzen und fremde Dateien entfernen
@@ -41,7 +41,7 @@ jobs:
             # Keine Verzeichnislistings
             Options -Indexes
             # Zugangsschutz
-            AuthUserFile /www/htdocs/w0212565/.htpasswd
+            AuthUserFile /www/htdocs/w022a73a/.htpasswd
             AuthName "bitte Zugangsdaten eingeben"
             AuthType Basic
             Require valid-user
